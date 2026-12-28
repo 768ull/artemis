@@ -4,14 +4,24 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - ".github/workflows/googlebook-apk.yml"
+      - "packages/artemis-googlebook-companion/**"
+      - ".github/workflows/windows-installer.yml"
+      - "installer/windows/**"
+      - ".github/workflows/linux-installer.yml"
+      - "installer/linux/**"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# Do not terminate an Apple Silicon / Intel runner just because an unrelated
+# platform workflow pushed another commit to main. GitHub keeps the newest
+# pending run while allowing an already running build to finish.
 concurrency:
   group: macos-installer-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
