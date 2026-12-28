@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ARTEMIS
+GenericName=Android Automation and Testing
+Comment=Automate and test Android devices with AI
+Exec=artemis
+Icon=artemis
+Terminal=true
+Categories=Development;Utility;
+StartupNotify=true
