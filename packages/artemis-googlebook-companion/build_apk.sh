@@ -37,8 +37,8 @@ if [[ -z "$PYTHON_BIN" ]]; then
   exit 1
 fi
 
-VERSION_CODE=1
-VERSION_NAME="1.0.0"
+VERSION_CODE=2
+VERSION_NAME="2.0.0"
 BUILD="$ROOT/build"
 rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/res" "$BUILD/apk"
