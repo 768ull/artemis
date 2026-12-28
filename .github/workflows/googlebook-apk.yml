@@ -32,18 +32,17 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Use the Android SDK preinstalled on the runner
+      - name: Verify the Android SDK preinstalled on the runner
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
-          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
-          SDKMANAGER="/usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-          set +o pipefail
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          set -o pipefail
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          test -d "$SDK_ROOT/platforms/android-35"
+          test -x "$SDK_ROOT/build-tools/35.0.0/aapt"
+          test -x "$SDK_ROOT/build-tools/35.0.0/apksigner"
+          echo "Android SDK 35 and Build Tools 35.0.0 are available."
 
       - name: Restore stable local debug signing identity
         uses: actions/cache@v4
