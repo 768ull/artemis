@@ -3,7 +3,11 @@
 # per-user directory before running the project's original start.sh.
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+LAUNCHER_PATH="${BASH_SOURCE[0]}"
+if command -v readlink >/dev/null 2>&1; then
+    LAUNCHER_PATH="$(readlink -f -- "${LAUNCHER_PATH}" 2>/dev/null || printf '%s' "${LAUNCHER_PATH}")"
+fi
+SCRIPT_DIR="$(cd -- "$(dirname -- "${LAUNCHER_PATH}")" && pwd -P)"
 
 if [[ -n "${ARTEMIS_APPDIR:-}" && -d "${ARTEMIS_APPDIR}/usr/lib/artemis" ]]; then
     SOURCE_DIR="${ARTEMIS_APPDIR}/usr/lib/artemis"
