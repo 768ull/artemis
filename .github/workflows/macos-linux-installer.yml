@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: macos-linux-package-${{ github.ref }}
+  group: macos-installer-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
