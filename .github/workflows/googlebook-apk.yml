@@ -143,7 +143,7 @@ jobs:
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$CHECKSUM" "$KIT" "$KIT_CHECKSUM" --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK 2.0" --notes-file "$NOTES"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK 2.1" --notes-file "$NOTES"
           else
             gh release create "$TAG" "$APK" "$CHECKSUM" "$KIT" "$KIT_CHECKSUM" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK 2.1" --notes-file "$NOTES"
           fi
