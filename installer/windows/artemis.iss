@@ -47,7 +47,7 @@ Name: "{autoprograms}\ARTEMIS"; Filename: "{app}\start.bat"; WorkingDir: "{app}"
 Name: "{autodesktop}\ARTEMIS"; Filename: "{app}\start.bat"; WorkingDir: "{app}"; Tasks: desktopicon; Comment: "Start the ARTEMIS Android automation console"
 
 [Run]
-Filename: "{app}\start.bat"; Description: "Launch ARTEMIS"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\start.bat"; Description: "Launch ARTEMIS"; WorkingDir: "{app}"; Flags: shellexec postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
