@@ -50,6 +50,17 @@ jobs:
           path: ~/.android/debug.keystore
           key: artemis-googlebook-debug-signing-v1
 
+      - name: Package full ARTEMIS source for the Linux VM
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          KIT="packages/artemis-googlebook-companion/app/src/main/assets/ARTEMIS-Googlebook-Linux-Kit.tar.gz"
+          mkdir -p "$(dirname "$KIT")" "$GITHUB_WORKSPACE/dist/googlebook"
+          git archive --format=tar HEAD | gzip -9 > "$KIT"
+          test -s "$KIT"
+          cp "$KIT" "$GITHUB_WORKSPACE/dist/googlebook/ARTEMIS-Googlebook-Linux-Kit.tar.gz"
+          ls -lh "$KIT"
+
       - name: Build the installable APK
         shell: bash
         working-directory: packages/artemis-googlebook-companion
@@ -60,6 +71,7 @@ jobs:
           test -s "$APK"
           mkdir -p "$GITHUB_WORKSPACE/dist/googlebook"
           cp "$APK" "$GITHUB_WORKSPACE/dist/googlebook/ARTEMIS-Googlebook-Companion.apk"
+          test -s "$GITHUB_WORKSPACE/dist/googlebook/ARTEMIS-Googlebook-Linux-Kit.tar.gz"
 
       - name: Verify APK package and signature
         shell: bash
@@ -72,7 +84,10 @@ jobs:
           test -x "$AAPT"
           "$APKSIGNER" verify --verbose "$APK"
           "$AAPT" dump badging "$APK" | grep -E "package: name='com.artemis.googlebook'|application-label:'ARTEMIS for Googlebook'"
+          unzip -Z1 "$APK" | grep -Fx "assets/ARTEMIS-Googlebook-Linux-Kit.tar.gz"
+          KIT="$GITHUB_WORKSPACE/dist/googlebook/ARTEMIS-Googlebook-Linux-Kit.tar.gz"
           sha256sum "$APK" | tee "$APK.sha256"
+          sha256sum "$KIT" | tee "$KIT.sha256"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
@@ -81,6 +96,8 @@ jobs:
           path: |
             dist/googlebook/ARTEMIS-Googlebook-Companion.apk
             dist/googlebook/ARTEMIS-Googlebook-Companion.apk.sha256
+            dist/googlebook/ARTEMIS-Googlebook-Linux-Kit.tar.gz
+            dist/googlebook/ARTEMIS-Googlebook-Linux-Kit.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -93,37 +110,40 @@ jobs:
           TAG="googlebook-apk"
           APK="dist/googlebook/ARTEMIS-Googlebook-Companion.apk"
           CHECKSUM="$APK.sha256"
+          KIT="dist/googlebook/ARTEMIS-Googlebook-Linux-Kit.tar.gz"
+          KIT_CHECKSUM="$KIT.sha256"
           NOTES="$RUNNER_TEMP/googlebook-release-notes.md"
           cat > "$NOTES" <<'EOF'
-          ## ARTEMIS for Googlebook — Native Android Companion 2.0
+          ## ARTEMIS for Googlebook — Native Companion 2.1
 
-          This release expands the native dashboard with Googlebook cross-device setup,
-          Cast My Apps / phone-files guidance, a Debian Linux preparation flow, and ADB
-          connection helpers for USB, local Ethernet/LAN and Wireless debugging.
+          The native APK now embeds the full source archive of the ARTEMIS repository for the
+          isolated Debian Linux VM. From the app, choose "Export Linux Kit" and save the archive
+          through Googlebook Files; then share the saved folder with the Linux VM and extract it.
+          The same ARTEMIS-Googlebook-Linux-Kit.tar.gz is also attached separately to this release.
+          The APK therefore carries the actual project source instead of only setup links.
 
-          Googlebook OS owns its native phone features (app streaming, phone files,
-          notifications and continuity). The APK guides users to those system features;
-          it does not impersonate or bypass them. Requirements for Google's cross-device
-          features depend on the current Googlebook OS and compatible Android phone version.
+          The native dashboard includes setup guidance for Googlebook cross-device services,
+          Cast My Apps, phone files and notifications, plus Linux VM preparation and ADB helpers
+          for USB, reachable Ethernet/LAN and Wireless debugging.
 
-          The ARTEMIS Python engine and ADB tools run in the isolated Debian Linux Terminal VM.
-          Use the companion's Linux setup command/script, then run ./start.sh in the project.
-          USB ADB is available only when USB pass-through to the Linux VM is supported by the
-          Googlebook model and OS version. ADB over a reachable local network can use the
-          Googlebook over Ethernet while the phone uses Wi-Fi; both must be reachable by the VM.
-          Wireless debugging (Android 11+) remains supported. Bluetooth is not an ADB transport.
+          Googlebook OS owns its phone streaming, phone-files, notifications and continuity features.
+          The APK guides users to those native OS functions; it does not impersonate or bypass them.
+          Cross-device service requirements depend on the compatible Googlebook OS and Android phone.
 
-          The default console URL is http://localhost:8000 and opens in the system browser;
-          no WebView or Python backend is bundled in this Android APK.
+          The ARTEMIS Python engine and ADB tools still execute inside the isolated Debian Linux VM.
+          The source archive does not bundle the Debian runtime or install OS packages. Run the
+          included Linux setup script, then ./start.sh in the extracted project. USB ADB requires
+          USB pass-through to the Linux VM on the specific model/OS. ADB over a reachable LAN can
+          work with the Googlebook on Ethernet and the phone on Wi-Fi, provided the VM can reach it.
+          Wireless debugging (Android 11+) remains supported; Bluetooth is not an ADB transport.
 
-          This is a debug-signed sideloadable APK. Device automation is performed by the Linux
-          ADB engine, not by privileged control permissions granted to the APK. No iPhone/iOS
-          automation is added by this release.
+          The default console URL is http://localhost:8000 and opens in the system browser.
+          This is a debug-signed sideloadable APK and does not add iPhone/iOS automation.
           EOF
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$TAG" "$APK" "$CHECKSUM" "$KIT" "$KIT_CHECKSUM" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK 2.0" --notes-file "$NOTES"
           else
-            gh release create "$TAG" "$APK" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK" --notes-file "$NOTES"
+            gh release create "$TAG" "$APK" "$CHECKSUM" "$KIT" "$KIT_CHECKSUM" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK 2.1" --notes-file "$NOTES"
           fi
