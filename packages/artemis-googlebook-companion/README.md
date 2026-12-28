@@ -1,53 +1,58 @@
-# ARTEMIS Googlebook Companion 2.0
+# ARTEMIS Googlebook Companion 2.1
 
-O ARTEMIS Googlebook Companion é um painel Android nativo para o Googlebook OS. Ele reúne a configuração dos recursos nativos de integração com o telefone, o preparo do ambiente Debian Linux e os métodos de conexão ADB do ARTEMIS.
+O ARTEMIS Googlebook Companion é um painel Android nativo para o Googlebook OS. A partir desta versão, o APK também embute um arquivo compactado com o código-fonte completo do repositório ARTEMIS, que pode ser exportado para o app Arquivos e disponibilizado à VM Debian Linux.
 
-## Duas integrações distintas
+## O que vem no APK
 
-### 1. Recursos nativos do Googlebook OS
+- Painel Android nativo, sem WebView.
+- Instruções e atalhos para os recursos nativos do Googlebook: Cast My Apps, serviços entre dispositivos, notificações, continuidade e arquivos do telefone.
+- Assistente de conexão ADB para USB-C, rede local/Ethernet e Depuração sem fio.
+- Comandos para preparar o Debian Linux com ADB, Fastboot, scrcpy, FFmpeg e ferramentas de desenvolvimento.
+- **Pacote Linux completo embutido:** exporte o arquivo `ARTEMIS-Googlebook-Linux-Kit.tar.gz` pelo seletor do sistema. O mesmo arquivo fica disponível como asset separado na página Releases.
 
-O Googlebook já oferece recursos próprios de integração entre o computador e um telefone Android:
+## Integração nativa do Googlebook OS
 
-- **Cast My Apps:** abre e permite interagir com aplicativos do telefone na área de trabalho.
-- **Arquivos do telefone:** mostra a pasta do aparelho no app Arquivos do Googlebook, permitindo transferir arquivos.
-- **Notificações e continuidade:** recebe notificações e permite continuar tarefas do telefone.
-- **Compartilhamento de internet:** integra a conectividade dos dispositivos.
+O Googlebook possui recursos do próprio sistema operacional para:
 
-Esses recursos são controlados pelo sistema operacional, não por este APK. O painel oferece instruções e atalhos para as configurações, mas não tenta imitar a transmissão de apps ou contornar as permissões do Googlebook.
+- **Cast My Apps:** abrir e interagir com aplicativos do telefone na área de trabalho.
+- **Arquivos do telefone:** mostrar a pasta do aparelho no app Arquivos e transferir arquivos.
+- **Notificações e continuidade:** sincronizar notificações e continuar atividades.
+- **Compartilhamento de internet:** permitir que os dispositivos compartilhem conectividade.
 
-Requisitos publicados pelo Google para os serviços entre dispositivos: Googlebook atualizado, telefone compatível com Android 17 ou superior, mesma Conta Google, Bluetooth e Wi-Fi ativos e os dois aparelhos na mesma rede ou hotspot. Algumas aplicações não podem ser transmitidas por causa de restrições de segurança ou conteúdo.
+Esses recursos são controlados pelo Googlebook OS, não por este APK. O painel orienta a ativação e direciona às configurações, mas não imita a transmissão de apps nem contorna permissões do sistema.
 
-Caminho das configurações:
+Requisitos publicados pelo Google para os serviços entre dispositivos: Googlebook atualizado, telefone compatível com Android 17 ou superior, mesma Conta Google, Bluetooth e Wi-Fi ativos e os dois aparelhos na mesma rede ou hotspot. A compatibilidade e disponibilidade dos recursos variam conforme o dispositivo e o aplicativo.
+
+Caminhos:
 - Googlebook: **Configurações > Dispositivos conectados > Preferências de conexão > Serviços entre dispositivos**.
-- Android: **Configurações > Google > Todos os serviços > Serviços entre dispositivos** (o caminho pode variar conforme o fabricante).
+- Android: **Configurações > Google > Todos os serviços > Serviços entre dispositivos** (pode variar conforme o fabricante).
 
-### 2. ARTEMIS executando na VM Debian Linux
+## Exportar e instalar o projeto completo no Linux
 
-O APK é o painel nativo de configuração e inicialização. O motor Python, a console completa e as ferramentas ADB continuam sendo executados na VM Debian do Terminal Linux do Googlebook.
-
-O projeto usa recursos do Linux como `apt`, `git`, `ssh`, Python, runtimes e compiladores. O script de preparação instala as ferramentas locais necessárias:
+1. Abra o APK no Googlebook e toque em **Exportar pacote Linux completo para Arquivos**.
+2. Salve `ARTEMIS-Googlebook-Linux-Kit.tar.gz` em Downloads ou em outra pasta escolhida no seletor.
+3. No app Arquivos do Googlebook, compartilhe essa pasta com o Terminal Linux/VM (o Googlebook solicita permissão explícita para disponibilizar pastas ao Linux).
+4. No Terminal Linux, crie uma pasta e extraia o arquivo compartilhado para ela.
+5. Entre na pasta extraída e execute:
 
 ```bash
 bash packages/artemis-googlebook-companion/linux/googlebook-linux-setup.sh
-```
-
-Em seguida, dentro da raiz do repositório:
-
-```bash
 ./start.sh
 ```
 
-O Apps Lab é complementar: fornece aplicativos Linux gráficos em janelas próprias e integração de arquivos, mas não substitui o Terminal Linux usado pelo backend ARTEMIS.
+O preparador instala os pacotes Debian necessários e verifica as ferramentas. O script `start.sh` original do projeto prepara o ambiente Python e inicia o motor ARTEMIS. O arquivo compactado contém o código-fonte do repositório, mas não inclui a VM Debian, o runtime do sistema nem dependências binárias; elas são instaladas no Linux.
 
-## Métodos de conexão com o telefone — não apenas Wi-Fi
+O Apps Lab é complementar: oferece aplicativos Linux gráficos em janelas próprias, integração de arquivos, copiar/colar e outras funções. Para executar o backend ARTEMIS, use o Terminal Linux/VM, não trate o Apps Lab como substituto do ambiente completo de desenvolvimento.
 
-O ARTEMIS usa Android Debug Bridge (ADB). Escolha o transporte que o Googlebook/VM disponibiliza:
+## Conectar o telefone sem ficar limitado ao Wi-Fi
 
-1. **USB-C:** ligue o telefone por cabo e execute `adb devices -l`. O controle cabeado não depende de Wi-Fi. A VM precisa receber o dispositivo USB; o pass-through USB para o Terminal Linux depende do suporte efetivo do modelo e da versão do Googlebook.
-2. **Rede local por Ethernet:** o Googlebook pode usar Ethernet enquanto o telefone usa Wi-Fi, desde que ambos alcancem a mesma rede local e a VM Linux consiga chegar ao endereço e às portas ADB do telefone.
-3. **Depuração sem fio:** Android 11+ permite parear pelo código exibido em Opções do desenvolvedor > Depuração sem fio. O helper pede o IP, a porta de pareamento e a porta principal de conexão.
+O ARTEMIS usa Android Debug Bridge (ADB), com estes caminhos:
 
-O helper de conexões tem estes comandos:
+1. **USB-C:** conecte por cabo e execute `adb devices -l`. Funciona sem Wi-Fi quando o Googlebook expõe o dispositivo USB para a VM Linux. A passagem USB para a VM depende do modelo e da versão do sistema; não é universal.
+2. **Ethernet + Wi-Fi:** o Googlebook pode estar ligado por cabo Ethernet e o telefone por Wi-Fi. Ambos precisam alcançar a mesma rede local, e a VM Linux precisa conseguir acessar o IP e as portas ADB do telefone.
+3. **Depuração sem fio:** Android 11+ permite parear pelo código em Opções do desenvolvedor > Depuração sem fio. Depois do pareamento, use a porta de conexão mostrada pelo telefone.
+
+Helper no Linux:
 
 ```bash
 bash packages/artemis-googlebook-companion/linux/artemis-device-connect.sh usb
@@ -56,15 +61,13 @@ bash packages/artemis-googlebook-companion/linux/artemis-device-connect.sh conne
 bash packages/artemis-googlebook-companion/linux/artemis-device-connect.sh devices
 ```
 
-Para o pareamento, use a porta de pareamento exibida no telefone. Depois, informe a porta principal mostrada na tela de Depuração sem fio. O helper executa `adb pair`, `adb connect` e `adb devices -l`.
-
-**Bluetooth não é um transporte ADB.** Ele participa da descoberta e dos serviços entre dispositivos do Googlebook; a automação ARTEMIS usa USB quando disponível ou uma conexão ADB pela rede.
+Bluetooth ajuda o Googlebook OS a descobrir aparelhos, mas não é um transporte ADB. Para automação ARTEMIS, use USB quando suportado ou uma ligação ADB pela rede.
 
 ## Console ARTEMIS
 
-Com o backend iniciado no Terminal Linux, o painel nativo abre a console original no navegador do sistema. O endereço padrão é `http://localhost:8000`, que depende do encaminhamento de portas localhost documentado pelo Googlebook para o navegador do host.
+Com o servidor iniciado no Terminal Linux, o painel abre a console original no navegador do sistema. O endereço padrão é `http://localhost:8000`, aproveitando o encaminhamento localhost documentado pelo Googlebook para o navegador do host.
 
-O APK não inclui o backend Python nem executa comandos Linux fora do sandbox. Essa separação respeita o limite de segurança da VM.
+O APK não executa o backend Python fora do sandbox Android. A automação e o acesso ao ADB ficam dentro da VM Linux isolada, preservando a arquitetura de segurança do Googlebook.
 
 ## Compilação
 
@@ -72,9 +75,8 @@ O APK não inclui o backend Python nem executa comandos Linux fora do sandbox. E
 - Gradle 8.9
 - JDK 17
 - Android SDK 35
-- APK Android nativo, sem WebView e sem dependências de interface de terceiros.
-
-O pacote de release é assinado com chave de depuração para sideload. O APK não recebe permissões privilegiadas para controlar outro aparelho; a automação acontece pelo ADB do Linux.
+- Java Android nativo, sem WebView ou framework visual de terceiros.
+- APK assinado com chave de depuração para instalação manual.
 
 ## Documentação oficial
 
