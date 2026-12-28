@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: windows-installer-${{ github.ref }}
+  group: windows-installer-v7-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
