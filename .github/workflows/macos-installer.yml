@@ -56,9 +56,10 @@ jobs:
           OUT="$GITHUB_WORKSPACE/dist/macos"
           APP="$OUT/ARTEMIS.app"
           CONTENTS="$APP/Contents"
-          mkdir -p "$OUT" "$CONTENTS/Resources"
+          mkdir -p "$OUT"
 
           osacompile -o "$APP" installer/macos/ARTEMIS.applescript
+          mkdir -p "$CONTENTS/Resources"
 
           SOURCE="$CONTENTS/Resources/artemis-source"
           mkdir -p "$SOURCE"
