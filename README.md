@@ -110,17 +110,13 @@ The ARTEMIS Python engine and ADB tools run in the isolated Debian Linux Termina
 
 **Multiple transports:** USB-C ADB works without Wi-Fi when the Googlebook model/OS passes USB devices into the Linux VM. ADB over a reachable local network can also work with the Googlebook on Ethernet and the phone on Wi-Fi; both must be reachable by the VM. Wireless debugging remains available on Android 11+. USB pass-through to the Linux VM is model/OS dependent and is not universal. Bluetooth is not an ADB transport. See [Googlebook Companion 2.1 details](./packages/artemis-googlebook-companion/README.md).
 
-### macOS installer (Apple Silicon and Intel)
+### macOS package (Apple Silicon and Intel; built on Linux)
 
-Use the [ARTEMIS macOS release](https://github.com/768ull/artemis/releases/tag/macos-installer) to install ARTEMIS on a Mac and control a connected Android phone:
+Download the [ARTEMIS macOS Universal ZIP](https://github.com/768ull/artemis/releases/tag/macos-installer). It contains ARTEMIS.app and a double-clickable Start ARTEMIS.command fallback. Extract the ZIP, move ARTEMIS.app to Applications, and open it. The same package works on Apple Silicon (M1/M2/M3/M4 and later) and Intel Macs.
 
-- **DMG**: open the disk image and drag ARTEMIS.app to Applications.
-- **PKG**: run the macOS installer.
-- **ZIP**: extract and move ARTEMIS.app to Applications.
+This is a script-based macOS app bundle assembled on Ubuntu/Linux. It launches the original ARTEMIS setup in Terminal, installs Python dependencies for the Mac's own architecture on first launch, and opens the local web console in the default browser. Homebrew with android-platform-tools, scrcpy, and ffmpeg is recommended for Android device control.
 
-Choose the **arm64** files for Apple Silicon Macs (M1/M2/M3/M4 and later), or the **x64** files for Intel Macs. On first launch, ARTEMIS opens Terminal to run its original setup, provisions Python dependencies, and opens the local web console in the browser. Homebrew with android-platform-tools, scrcpy, and ffmpeg is recommended for Android device control.
-
-This is a macOS host package for Android automation; it does not add iPhone/iOS automation support. These CI packages are not Apple Developer ID signed or notarized, so macOS Gatekeeper may ask you to Control-click > Open on first launch. See [macOS installation details](./installer/macos/README.md).
+**Packaging limitation:** this Linux build publishes a ZIP, not a DMG or PKG, and the app bundle uses a shell launcher rather than a standalone Mach-O binary. It is not Apple Developer ID signed or notarized; Gatekeeper may require Control-click > Open. ARTEMIS controls Android devices, not iPhones/iOS. See [macOS installation details](./installer/macos/README.md).
 
 ### Linux installer (64-bit x86_64)
 

@@ -1,69 +1,56 @@
 # ARTEMIS for macOS
 
-This package runs the original ARTEMIS application on a Mac and uses that Mac to
-automate a connected **Android** phone or Android emulator. ARTEMIS uses Android
-ADB tooling; this package does not add iPhone/iOS automation support.
+The macOS release is built on a Linux runner and is distributed as one
+**universal ZIP** for both Apple Silicon (M1/M2/M3/M4 and later) and Intel Macs.
+The package contains an ARTEMIS.app launcher bundle and a double-clickable
+Start ARTEMIS.command fallback.
 
-## Downloads
+## Download and install
 
-The GitHub Release provides separate builds for both Mac processor families:
+1. Download ARTEMIS-macOS-Universal.zip from the
+   [official GitHub Release](https://github.com/768ull/artemis/releases/tag/macos-installer).
+2. Extract the ZIP in Finder.
+3. Move ARTEMIS.app to Applications.
+4. Double-click ARTEMIS. It opens Terminal and starts the original ARTEMIS setup.
+5. If Finder does not launch the app, double-click Start ARTEMIS.command
+   from the extracted folder instead.
 
-- **Apple Silicon (M1, M2, M3, M4 and later):** files ending in arm64.
-- **Intel Macs:** files ending in x64.
+On first launch, Terminal prepares the original Python runtime and project
+dependencies, then ARTEMIS opens its local console in the default browser at
+http://localhost:8000. An internet connection is required for first-time setup.
 
-Each architecture includes a DMG, PKG installer, and ZIP copy of the application.
+## Android device control
 
-## Install
+This package runs ARTEMIS on the Mac and automates Android phones or Android
+emulators through ADB. It does not add iPhone/iOS automation.
 
-### DMG (recommended)
-
-1. Open the matching DMG for your Mac.
-2. Drag ARTEMIS.app into the Applications folder shortcut.
-3. Open ARTEMIS from Applications. It launches Terminal to run the original setup.
-
-### PKG
-
-Open the matching PKG and follow the macOS installer. The installer places
-ARTEMIS in /Applications.
-
-### ZIP
-
-Extract the matching ZIP and move ARTEMIS.app to Applications.
-
-## First launch
-
-The app opens Terminal because the original ARTEMIS bootstrap needs an interactive
-terminal for first-time setup and optional MCP installation. It creates a writable
-working copy in:
-
-    ~/Library/Application Support/ARTEMIS
-
-The first launch provisions Python 3.12+ and the project's dependencies with
-uv. An internet connection is required. The app includes the already-built
-Angular web console, so Node.js is not needed just to start the packaged release.
-
-For Android device control, install Homebrew if it is not already present, then
-install the Android tools:
+For a USB connection, enable Developer Options and USB debugging on the Android
+phone, connect it to the Mac, and approve the computer's RSA authorization
+prompt. Homebrew with these tools is recommended:
 
     brew install android-platform-tools scrcpy ffmpeg
 
-Connect the Android phone with a USB cable, enable Developer options and USB
-debugging, then approve the computer's RSA authorization prompt on the phone.
-ARTEMIS opens its local console at http://localhost:8000 in the default browser.
+ADB wireless debugging can also be used on supported Android versions.
 
-## Security notice
+## What the Linux-built package is (and is not)
 
-These CI-built packages are not signed with an Apple Developer ID and are not
-notarized by Apple. macOS Gatekeeper may therefore show an unidentified-developer
-warning. Only install software obtained from the project's official GitHub
-Release. To open it, Control-click the app in Finder, choose Open, and
-confirm the prompt. Do not disable Gatekeeper globally.
+The ZIP contains the original ARTEMIS source, its already-built Angular web
+console, a script-based macOS application bundle, and a Terminal launcher.
+It is architecture-independent, so the same ZIP works on Apple Silicon and
+Intel; Python and native dependencies are installed for the actual Mac during
+first launch.
 
-## Scope
+Because the package is assembled on Linux, it does not use Apple's
+osacompile, hdiutil, or pkgbuild. It therefore publishes a ZIP rather
+than pretending to be a native DMG or PKG. The app's bundle executable is a
+shell launcher, not a standalone Mach-O application binary.
 
-This release targets macOS 13 or newer on Apple Silicon and Intel. It controls
-Android devices from macOS; it does not control iPhones or iOS devices. The
-ARTEMIS console remains the upstream local web interface opened in a browser.
-## Build verification
+The package is not signed with an Apple Developer ID and is not notarized.
+macOS Gatekeeper may require Control-click > Open for the first launch.
+Do not disable Gatekeeper globally. Download only from the official release.
 
-The macOS workflow creates the AppleScript application bundle first, then upserts its standard bundle metadata (CFBundleIdentifier, CFBundleName, display name, and minimum macOS version) before packaging DMG, PKG, and ZIP variants. This keeps the build robust when Apple's osacompile emits a minimal Info.plist.
+## Supported system
+
+- macOS 13 or newer
+- Apple Silicon (arm64) and Intel (x64)
+- An internet connection for first-time dependency setup

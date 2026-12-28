@@ -1,0 +1,100 @@
+name: macOS Universal Package (Linux)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-linux-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    name: Build universal macOS ZIP on Ubuntu
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ARTEMIS_VERSION: ${{ github.run_number }}
+      npm_config_audit: "false"
+      npm_config_fund: "false"
+
+    steps:
+      - name: Check out ARTEMIS
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js for Angular
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22.22.3"
+          cache: npm
+          cache-dependency-path: apps/showcase_ui/package-lock.json
+
+      - name: Build the production web console
+        run: |
+          npm ci --prefix apps/showcase_ui
+          npm run build --prefix apps/showcase_ui
+          test -s apps/showcase_ui/dist/frontend/browser/index.html
+
+      - name: Assemble macOS app bundle and ZIP using Linux
+        run: bash installer/macos/build-linux-package.sh
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ARTEMIS-macOS-Universal
+          path: |
+            dist/macos-linux/ARTEMIS-macOS-Universal.zip
+            dist/macos-linux/ARTEMIS-macOS-Universal.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish macOS universal release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          TAG="macos-installer"
+          NOTES="$RUNNER_TEMP/macos-release-notes.md"
+          cat > "$NOTES" <<'EOF'
+          ## ARTEMIS for macOS — Universal ZIP
+
+          One package for both Apple Silicon (M1/M2/M3/M4 and later) and Intel Macs.
+
+          Download ARTEMIS-macOS-Universal.zip, extract it, move ARTEMIS.app to
+          Applications, and open it. If Finder does not launch the bundle, use
+          Start ARTEMIS.command from the extracted folder.
+
+          This package is assembled on Ubuntu/Linux. It contains the original
+          ARTEMIS source, prebuilt Angular console, a script-based macOS app
+          bundle, and a Terminal launcher. Python and architecture-specific
+          dependencies are installed on the Mac at first launch.
+
+          Packaging limitation: Linux cannot run Apple's hdiutil or pkgbuild,
+          so this release intentionally provides ZIP only—not DMG or PKG.
+          The app bundle uses a shell launcher rather than a standalone
+          Mach-O executable. It is not Apple Developer ID signed or notarized.
+
+          ARTEMIS controls Android devices from macOS; it does not add iPhone/iOS
+          automation. Homebrew with android-platform-tools, scrcpy, and ffmpeg
+          is recommended for Android control.
+          EOF
+
+          ASSETS=(
+            dist/macos-linux/ARTEMIS-macOS-Universal.zip
+            dist/macos-linux/ARTEMIS-macOS-Universal.zip.sha256
+          )
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - macOS Universal ZIP (Linux Build)" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - macOS Universal ZIP (Linux Build)" --notes-file "$NOTES"
+          fi
