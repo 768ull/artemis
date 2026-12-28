@@ -1,0 +1,134 @@
+name: Googlebook Companion APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/googlebook-apk.yml"
+      - "packages/artemis-googlebook-companion/**"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: googlebook-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ARTEMIS Googlebook Companion APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 platform and build tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses >/dev/null
+
+      - name: Restore stable local debug signing identity
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: artemis-googlebook-debug-signing-v1
+
+      - name: Install Gradle 8.9
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
+
+      - name: Build the installable APK
+        shell: bash
+        working-directory: packages/artemis-googlebook-companion
+        run: |
+          set -Eeuo pipefail
+          gradle --no-daemon --stacktrace :app:assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          mkdir -p "$GITHUB_WORKSPACE/dist/googlebook"
+          cp "$APK" "$GITHUB_WORKSPACE/dist/googlebook/ARTEMIS-Googlebook-Companion.apk"
+
+      - name: Verify APK package and signature
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          APK="$GITHUB_WORKSPACE/dist/googlebook/ARTEMIS-Googlebook-Companion.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -E "package: name='com.artemis.googlebook'|application-label:'ARTEMIS for Googlebook'"
+          sha256sum "$APK" | tee "$APK.sha256"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ARTEMIS-Googlebook-Companion-APK
+          path: |
+            dist/googlebook/ARTEMIS-Googlebook-Companion.apk
+            dist/googlebook/ARTEMIS-Googlebook-Companion.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish or update Googlebook APK release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          TAG="googlebook-apk"
+          APK="dist/googlebook/ARTEMIS-Googlebook-Companion.apk"
+          CHECKSUM="$APK.sha256"
+          NOTES="$RUNNER_TEMP/googlebook-release-notes.md"
+          cat > "$NOTES" <<'EOF'
+          ## ARTEMIS for Googlebook — Android APK
+
+          Install ARTEMIS-Googlebook-Companion.apk in the Googlebook Android app environment.
+
+          The APK is a native Googlebook companion and launcher. It opens the original ARTEMIS
+          control console in the system browser; it does not bundle or replace the Python backend.
+          The backend runs in the isolated Debian Linux Terminal VM, where ARTEMIS uses ADB.
+
+          First-time use:
+          1. Set up the Googlebook Linux Terminal VM.
+          2. Install/prepare ARTEMIS in that Linux environment and run the command: artemis
+          3. Keep the server running, open this companion APK, and choose Open Control Center.
+          4. Pair the Android phone over Wireless debugging (Android 11+) from the Linux VM.
+             Keep both devices on the same Wi-Fi network.
+
+          The default URL is http://localhost:8000, which relies on Googlebook's documented
+          Linux-to-host-browser localhost forwarding. The full web console opens in the system
+          browser; the APK does not use a WebView.
+
+          This release is an installable debug-signed APK for sideloading. It has no privileged
+          device-control permissions. It controls Android phones through the Linux-side ADB
+          connection and does not support iPhone/iOS automation. Direct USB pass-through to the
+          Linux VM depends on Googlebook model/OS support; use wireless ADB for this release.
+          EOF
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "$APK" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK" --notes-file "$NOTES"
+          fi
