@@ -84,7 +84,7 @@ import sys
 import zipfile
 
 apk_path, dex_path = sys.argv[1:]
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if "__file__" in globals() else os.getcwd()
+root = os.getcwd()
 asset_path = os.path.join(root, "app", "src", "main", "assets", "ARTEMIS-Googlebook-Linux-Kit.tar.gz")
 with zipfile.ZipFile(apk_path, "a", compression=zipfile.ZIP_DEFLATED) as apk:
     apk.write(dex_path, "classes.dex")
