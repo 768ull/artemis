@@ -1,0 +1,127 @@
+name: Windows Installer
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/windows-installer.yml"
+      - "installer/windows/**"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-installer:
+    name: Build ARTEMIS Windows 10/11 installer
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      npm_config_audit: "false"
+      npm_config_fund: "false"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js for the Angular frontend
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.3"
+          cache: npm
+          cache-dependency-path: apps/showcase_ui/package-lock.json
+
+      - name: Build the production web console
+        shell: pwsh
+        run: |
+          npm ci --prefix apps/showcase_ui
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed." }
+          npm run build --prefix apps/showcase_ui
+          if ($LASTEXITCODE -ne 0) { throw "Angular production build failed." }
+
+      - name: Verify the compiled web console
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "apps/showcase_ui/dist/frontend/browser/index.html",
+            "apps/showcase_ui/dist/browser/index.html",
+            "apps/showcase_ui/dist/index.html"
+          )
+          $built = $false
+          foreach ($candidate in $candidates) {
+            if (Test-Path $candidate) {
+              Write-Host "Frontend entry point: $candidate"
+              $built = $true
+              break
+            }
+          }
+          if (-not $built) { throw "Angular build did not produce the expected index.html." }
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed." }
+
+      - name: Compile the Windows installer
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) {
+            $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($command) { $compiler = $command.Source }
+          }
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler ISCC.exe was not found." }
+          & $compiler "installer\windows\artemis.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed to compile the installer." }
+          if (-not (Test-Path "dist\installer\ARTEMIS-Setup-Windows-x64.exe")) {
+            throw "The installer executable was not created."
+          }
+
+      - name: Upload installer as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARTEMIS-Setup-Windows-x64
+          path: dist/installer/ARTEMIS-Setup-Windows-x64.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish or update the Windows installer release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "windows-installer"
+          $asset = "dist/installer/ARTEMIS-Setup-Windows-x64.exe"
+          $notes = Join-Path $env:RUNNER_TEMP "windows-installer-release-notes.md"
+          @"
+          ## ARTEMIS for Windows 10/11 (64-bit)
+
+          Download **ARTEMIS-Setup-Windows-x64.exe** and run the installer.
+
+          - Installs per user; the installer itself does not require administrator access.
+          - Includes the original ARTEMIS source and prebuilt web console.
+          - On first launch, ARTEMIS provisions Python and synchronizes its dependencies.
+          - Android device automation requires USB debugging and ADB access.
+          - The local console opens in the default browser at http://localhost:8000.
+
+          An internet connection is required during first-time setup.
+          "@ | Set-Content -Path $notes -Encoding utf8
+
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $asset --repo $env:GITHUB_REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Could not upload the installer to the existing release." }
+            gh release edit $tag --repo $env:GITHUB_REPOSITORY --title "ARTEMIS - Windows 10/11 Installer" --notes-file $notes --latest
+          } else {
+            gh release create $tag $asset --repo $env:GITHUB_REPOSITORY --title "ARTEMIS - Windows 10/11 Installer" --notes-file $notes --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish the Windows installer release." }
