@@ -100,6 +100,14 @@ cd artemis
 .\start.bat
 ```
 
+### Googlebook Android APK companion
+
+The [ARTEMIS Googlebook APK release](https://github.com/768ull/artemis/releases/tag/googlebook-apk) provides a native Android companion app for Googlebook OS. Install the APK in the Googlebook Android app environment, start the ARTEMIS backend in the Debian Linux Terminal VM, then use the companion to open the original control console in the system browser.
+
+The Linux VM uses ADB over Wi-Fi to connect to a separate Android phone. Keep both devices on the same network and enable Wireless debugging on the phone (Android 11+). Googlebook's Linux Terminal documentation describes localhost forwarding to the host browser; the APK hands off the console URL to that browser and does not embed a WebView.
+
+**Important:** the APK is a native launcher/companion, not a port of the Python backend into Android. The ARTEMIS engine must be running in Linux. Direct USB passthrough and ADB-over-USB from the Linux VM depend on the Googlebook model and OS release; the documented first workflow uses wireless ADB. This does not add iPhone/iOS automation support. See [Googlebook APK details](./packages/artemis-googlebook-companion/README.md).
+
 ### macOS installer (Apple Silicon and Intel)
 
 Use the [ARTEMIS macOS release](https://github.com/768ull/artemis/releases/tag/macos-installer) to install ARTEMIS on a Mac and control a connected Android phone:
