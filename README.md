@@ -100,6 +100,19 @@ cd artemis
 .\start.bat
 ```
 
+### Linux installer (64-bit x86_64)
+
+Linux packages are available from the [ARTEMIS Linux release](https://github.com/768ull/artemis/releases/tag/linux-installer):
+
+- **AppImage**: single-file launcher for many desktop Linux distributions.
+- **DEB**: Debian, Ubuntu, Linux Mint, Pop!_OS and derivatives.
+- **RPM**: Fedora, RHEL-compatible systems and openSUSE.
+- **TAR.GZ**: portable installer for other standard glibc-based x86_64 distributions.
+
+For AppImage, mark the downloaded file as executable and run it. For the portable archive, extract it and run `./install.sh`. DEB and RPM packages can be installed with the distribution's package manager. See [Linux installation details](./installer/linux/README.md).
+
+These builds target 64-bit x86_64 Linux. They are not 32-bit, ARM, or Alpine/musl packages. On first launch, ARTEMIS downloads its Python runtime/dependencies, checks Android tools, and opens the original local web console in the default browser at http://localhost:8000. An internet connection is required for first-time setup.
+
 ### Windows 10 installer (64-bit)
 
 You can install ARTEMIS with the Windows setup program: [download ARTEMIS-Setup-Windows-x64.exe](https://github.com/768ull/artemis/releases/tag/windows-installer). The installer uses a per-user installation folder and adds an ARTEMIS shortcut to the Start menu. On first launch, ARTEMIS prepares its Python runtime and project dependencies, checks the Android tools, and opens the local web console in your browser. An internet connection is required for this first-time setup. To automate a phone, connect it by USB and enable USB debugging.
