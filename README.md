@@ -100,6 +100,10 @@ cd artemis
 .\start.bat
 ```
 
+### Windows 10 installer (64-bit)
+
+You can install ARTEMIS with the Windows setup program: [download ARTEMIS-Setup-Windows-x64.exe](https://github.com/768ull/artemis/releases/tag/windows-installer). The installer uses a per-user installation folder and adds an ARTEMIS shortcut to the Start menu. On first launch, ARTEMIS prepares its Python runtime and project dependencies, checks the Android tools, and opens the local web console in your browser. An internet connection is required for this first-time setup. To automate a phone, connect it by USB and enable USB debugging.
+
 > PowerShell does not search the current directory for executable scripts by default, so use `.\start.bat` without a trailing `\`. In Command Prompt (CMD), use `start.bat` instead.
 
 > **Tip**: Opens `http://localhost:8000` in your default browser with a device connection wizard, live screen mirroring, prompt sandbox, and execution replays. You can also run directly from CLI: `uv run artemis run "Open Settings, find Battery and tell me current level" --profile flash`.
