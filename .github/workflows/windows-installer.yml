@@ -29,10 +29,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js for the Angular frontend
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.22.3"
           cache: npm
@@ -86,7 +86,7 @@ jobs:
           }
 
       - name: Upload installer as workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ARTEMIS-Setup-Windows-x64
           path: dist/installer/ARTEMIS-Setup-Windows-x64.exe
