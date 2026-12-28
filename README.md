@@ -100,6 +100,18 @@ cd artemis
 .\start.bat
 ```
 
+### macOS installer (Apple Silicon and Intel)
+
+Use the [ARTEMIS macOS release](https://github.com/768ull/artemis/releases/tag/macos-installer) to install ARTEMIS on a Mac and control a connected Android phone:
+
+- **DMG**: open the disk image and drag ARTEMIS.app to Applications.
+- **PKG**: run the macOS installer.
+- **ZIP**: extract and move ARTEMIS.app to Applications.
+
+Choose the **arm64** files for Apple Silicon Macs (M1/M2/M3/M4 and later), or the **x64** files for Intel Macs. On first launch, ARTEMIS opens Terminal to run its original setup, provisions Python dependencies, and opens the local web console in the browser. Homebrew with android-platform-tools, scrcpy, and ffmpeg is recommended for Android device control.
+
+This is a macOS host package for Android automation; it does not add iPhone/iOS automation support. These CI packages are not Apple Developer ID signed or notarized, so macOS Gatekeeper may ask you to Control-click > Open on first launch. See [macOS installation details](./installer/macos/README.md).
+
 ### Linux installer (64-bit x86_64)
 
 Linux packages are available from the [ARTEMIS Linux release](https://github.com/768ull/artemis/releases/tag/linux-installer):
