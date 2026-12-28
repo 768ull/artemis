@@ -1,0 +1,245 @@
+name: Linux Packages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux-packages:
+    name: Build ARTEMIS Linux x86_64 packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+      npm_config_audit: "false"
+      npm_config_fund: "false"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js for Angular
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22.22.3"
+          cache: npm
+          cache-dependency-path: apps/showcase_ui/package-lock.json
+
+      - name: Build the production web console
+        run: |
+          npm ci --prefix apps/showcase_ui
+          npm run build --prefix apps/showcase_ui
+          test -s apps/showcase_ui/dist/frontend/browser/index.html
+
+      - name: Install Linux packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools rpm rsync
+
+      - name: Stage ARTEMIS and Linux launchers
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          APP_ROOT="$GITHUB_WORKSPACE/dist/linux/app"
+          APP_SOURCE="$APP_ROOT/usr/lib/artemis"
+          mkdir -p "$APP_SOURCE" "$APP_ROOT/usr/bin" \
+            "$APP_ROOT/usr/share/applications" \
+            "$APP_ROOT/usr/share/icons/hicolor/scalable/apps"
+          rsync -a ./ "$APP_SOURCE/" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.venv/' \
+            --exclude='**/__pycache__/' \
+            --exclude='**/*.pyc' \
+            --exclude='.env' \
+            --exclude='traces/' \
+            --exclude='scratch/' \
+            --exclude='outputs/' \
+            --exclude='dist/' \
+            --exclude='build/' \
+            --exclude='tests/' \
+            --exclude='.pytest_cache/' \
+            --exclude='.ruff_cache/' \
+            --exclude='apps/showcase_ui/node_modules/' \
+            --exclude='apps/showcase_ui/.angular/' \
+            --exclude='installer/windows/' \
+            --exclude='installer/linux/'
+          APP_VERSION="0.1.${GITHUB_RUN_NUMBER}"
+          printf '%s\n' "$APP_VERSION" > "$APP_SOURCE/.linux-package-version"
+          install -m 0755 installer/linux/launch.sh "$APP_ROOT/usr/bin/artemis"
+          install -m 0644 installer/linux/artemis.desktop "$APP_ROOT/usr/share/applications/artemis.desktop"
+          install -m 0644 installer/linux/artemis.svg "$APP_ROOT/usr/share/icons/hicolor/scalable/apps/artemis.svg"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build portable TAR.GZ package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          PORTABLE="$GITHUB_WORKSPACE/dist/linux/portable"
+          mkdir -p "$PORTABLE"
+          cp -a dist/linux/app/. "$PORTABLE/"
+          install -m 0755 installer/linux/install.sh "$PORTABLE/install.sh"
+          tar -C "$PORTABLE" -czf "dist/linux/ARTEMIS-Linux-x86_64.tar.gz" .
+
+      - name: Build Debian DEB package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ROOT="$GITHUB_WORKSPACE/dist/linux/deb-root"
+          mkdir -p "$ROOT/DEBIAN"
+          cp -a dist/linux/app/. "$ROOT/"
+          cat > "$ROOT/DEBIAN/control" <<EOF
+          Package: artemis
+          Version: $APP_VERSION
+          Section: devel
+          Priority: optional
+          Architecture: amd64
+          Depends: bash, curl, ca-certificates, tar
+          Maintainer: ARTEMIS Project
+          Description: AI-powered Android automation and testing console
+           ARTEMIS automates real Android devices and emulators using AI.
+          EOF
+          dpkg-deb --build --root-owner-group "$ROOT" "dist/linux/artemis_amd64.deb"
+
+      - name: Build RPM package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          TOP="$RUNNER_TEMP/rpmbuild"
+          mkdir -p "$TOP"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+          cat > "$TOP/SPECS/artemis.spec" <<EOF
+          Name:           artemis
+          Version:        $APP_VERSION
+          Release:        1
+          Summary:        AI-powered Android automation and testing console
+          License:        Apache-2.0
+          BuildArch:      noarch
+          Requires:       bash
+          Requires:       curl
+          Requires:       ca-certificates
+          Requires:       tar
+
+          %description
+          ARTEMIS automates real Android devices and emulators using AI.
+
+          %prep
+
+          %build
+
+          %install
+          mkdir -p %{buildroot}/usr/lib/artemis
+          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/share/applications
+          mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps
+          cp -a "$GITHUB_WORKSPACE/dist/linux/app/usr/lib/artemis/." %{buildroot}/usr/lib/artemis/
+          install -m 0755 "$GITHUB_WORKSPACE/dist/linux/app/usr/bin/artemis" %{buildroot}/usr/bin/artemis
+          install -m 0644 "$GITHUB_WORKSPACE/dist/linux/app/usr/share/applications/artemis.desktop" %{buildroot}/usr/share/applications/artemis.desktop
+          install -m 0644 "$GITHUB_WORKSPACE/dist/linux/app/usr/share/icons/hicolor/scalable/apps/artemis.svg" %{buildroot}/usr/share/icons/hicolor/scalable/apps/artemis.svg
+
+          %files
+          /usr/lib/artemis
+          /usr/bin/artemis
+          /usr/share/applications/artemis.desktop
+          /usr/share/icons/hicolor/scalable/apps/artemis.svg
+          EOF
+          rpmbuild --define "_topdir $TOP" -bb "$TOP/SPECS/artemis.spec"
+          cp "$TOP/RPMS/noarch/"*.rpm "dist/linux/"
+
+      - name: Build universal-style AppImage
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          APPDIR="$GITHUB_WORKSPACE/dist/linux/AppDir"
+          mkdir -p "$APPDIR"
+          cp -a dist/linux/app/. "$APPDIR/"
+          cp installer/linux/artemis.desktop "$APPDIR/artemis.desktop"
+          cp installer/linux/artemis.svg "$APPDIR/artemis.svg"
+          ln -sf usr/share/icons/hicolor/scalable/apps/artemis.svg "$APPDIR/.DirIcon"
+          cat > "$APPDIR/AppRun" <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export ARTEMIS_APPDIR="$HERE"
+          exec "$HERE/usr/bin/artemis" "$@"
+          EOF
+          chmod 0755 "$APPDIR/AppRun"
+          curl -fsSL --retry 3 \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
+            -o "$RUNNER_TEMP/appimagetool"
+          chmod 0755 "$RUNNER_TEMP/appimagetool"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 \
+            "$RUNNER_TEMP/appimagetool" "$APPDIR" \
+            "$GITHUB_WORKSPACE/dist/linux/ARTEMIS-Linux-x86_64.AppImage"
+          chmod 0755 dist/linux/ARTEMIS-Linux-x86_64.AppImage
+
+      - name: Verify Linux packages
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -s dist/linux/ARTEMIS-Linux-x86_64.AppImage
+          test -s dist/linux/ARTEMIS-Linux-x86_64.tar.gz
+          test -s dist/linux/artemis_amd64.deb
+          compgen -G 'dist/linux/artemis-*.noarch.rpm' >/dev/null
+          dpkg-deb --info dist/linux/artemis_amd64.deb
+          rpm -qip dist/linux/artemis-*.noarch.rpm
+
+      - name: Upload Linux packages as workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ARTEMIS-Linux-x86_64-Packages
+          path: |
+            dist/linux/ARTEMIS-Linux-x86_64.AppImage
+            dist/linux/ARTEMIS-Linux-x86_64.tar.gz
+            dist/linux/artemis_amd64.deb
+            dist/linux/artemis-*.noarch.rpm
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish or update the Linux installer release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          TAG="linux-installer"
+          NOTES="$RUNNER_TEMP/linux-release-notes.md"
+          cat > "$NOTES" <<EOF
+          ## ARTEMIS for Linux (x86_64)
+
+          Version: $APP_VERSION
+
+          Choose the package for your distribution:
+          - **AppImage**: single-file launcher for many desktop Linux distributions.
+          - **DEB**: Debian, Ubuntu and derivatives.
+          - **RPM**: Fedora, RHEL-compatible systems and openSUSE.
+          - **TAR.GZ**: portable per-user installer for other standard glibc-based x86_64 distributions.
+
+          The packages contain the original ARTEMIS application and prebuilt web console.
+          On first launch, ARTEMIS provisions Python and its dependencies and checks Android tools.
+          An internet connection is required for first-time setup. Device automation requires ADB
+          access and USB debugging enabled on the Android device.
+
+          The local console opens in the default browser at http://localhost:8000.
+          This release targets x86_64 Linux; it is not a 32-bit, ARM, or Alpine/musl build.
+          EOF
+
+          ASSETS=(
+            "dist/linux/ARTEMIS-Linux-x86_64.AppImage"
+            "dist/linux/ARTEMIS-Linux-x86_64.tar.gz"
+            "dist/linux/artemis_amd64.deb"
+            dist/linux/artemis-*.noarch.rpm
+          )
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Linux x86_64 Packages" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Linux x86_64 Packages" --notes-file "$NOTES"
+          fi
