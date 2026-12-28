@@ -102,13 +102,13 @@ cd artemis
 
 ### Googlebook native companion and Linux integration
 
-The [ARTEMIS Googlebook APK 2.0](https://github.com/768ull/artemis/releases/tag/googlebook-apk) is a native Android dashboard for Googlebook OS. It covers Googlebook's built-in phone integration (Cast My Apps, phone files, notifications and continuity), prepares the Debian Linux Terminal VM, and provides ADB connection guides for USB, local Ethernet/LAN and Wireless debugging.
+The [ARTEMIS Googlebook APK 2.1](https://github.com/768ull/artemis/releases/tag/googlebook-apk) is a native Android dashboard that **embeds a compressed archive of the complete ARTEMIS source repository**. Use its Export Linux Kit action to save the archive through Googlebook Files, share that folder with the Debian Linux VM, extract the source, and run the included setup script plus `./start.sh`. The same archive is also attached as a separate release asset.
 
-Googlebook's phone-streaming and phone-files features are native OS services, not features an ordinary APK can reproduce. They require a compatible Googlebook/Android phone combination and their own settings. Follow the Googlebook OS setup in the companion app and enable the cross-device features you want.
+The app guides users to Googlebook's native phone integration (Cast My Apps, phone files, notifications and continuity). These are operating-system features, not something an ordinary APK can reproduce or bypass; they require a compatible Googlebook/Android combination and their own OS settings.
 
-The ARTEMIS Python engine and ADB tools run in the isolated Debian Linux Terminal VM. From the repository root, run `bash packages/artemis-googlebook-companion/linux/googlebook-linux-setup.sh` to install ADB, Fastboot, scrcpy, FFmpeg and development prerequisites, then launch the original engine with `./start.sh`.
+The ARTEMIS Python engine and ADB tools run in the isolated Debian Linux Terminal VM. The bundled source kit includes the project code and setup scripts, while Debian system packages and Python dependencies are installed inside the VM. The companion provides a Linux setup script for ADB, Fastboot, scrcpy, FFmpeg and development prerequisites.
 
-**Multiple transports:** USB-C ADB works without Wi-Fi when the Googlebook model/OS passes USB devices into the Linux VM. ADB over a reachable local network can also work with the Googlebook on Ethernet and the phone on Wi-Fi; both must be reachable by the VM. Wireless debugging remains available on Android 11+. USB pass-through to the Linux VM is model/OS dependent and is not claimed as universally available. Bluetooth is not an ADB transport. See [Googlebook Companion 2.0 details](./packages/artemis-googlebook-companion/README.md).
+**Multiple transports:** USB-C ADB works without Wi-Fi when the Googlebook model/OS passes USB devices into the Linux VM. ADB over a reachable local network can also work with the Googlebook on Ethernet and the phone on Wi-Fi; both must be reachable by the VM. Wireless debugging remains available on Android 11+. USB pass-through to the Linux VM is model/OS dependent and is not universal. Bluetooth is not an ADB transport. See [Googlebook Companion 2.1 details](./packages/artemis-googlebook-companion/README.md).
 
 ### macOS installer (Apple Silicon and Intel)
 
