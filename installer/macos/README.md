@@ -64,3 +64,6 @@ confirm the prompt. Do not disable Gatekeeper globally.
 This release targets macOS 13 or newer on Apple Silicon and Intel. It controls
 Android devices from macOS; it does not control iPhones or iOS devices. The
 ARTEMIS console remains the upstream local web interface opened in a browser.
+## Build verification
+
+The macOS workflow creates the AppleScript application bundle first, then upserts its standard bundle metadata (CFBundleIdentifier, CFBundleName, display name, and minimum macOS version) before packaging DMG, PKG, and ZIP variants. This keeps the build robust when Apple's osacompile emits a minimal Info.plist.
