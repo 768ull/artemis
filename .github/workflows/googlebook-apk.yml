@@ -50,21 +50,13 @@ jobs:
           path: ~/.android/debug.keystore
           key: artemis-googlebook-debug-signing-v1
 
-      - name: Install Gradle 8.9
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o "$RUNNER_TEMP/gradle.zip"
-          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
-
       - name: Build the installable APK
         shell: bash
         working-directory: packages/artemis-googlebook-companion
         run: |
           set -Eeuo pipefail
-          gradle --no-daemon --stacktrace :app:assembleDebug
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          bash build_apk.sh
+          APK="ARTEMIS-Googlebook-Companion.apk"
           test -s "$APK"
           mkdir -p "$GITHUB_WORKSPACE/dist/googlebook"
           cp "$APK" "$GITHUB_WORKSPACE/dist/googlebook/ARTEMIS-Googlebook-Companion.apk"
