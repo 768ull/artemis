@@ -172,7 +172,7 @@ jobs:
           EOF
           chmod 0755 "$APPDIR/AppRun"
           curl -fsSL --retry 3 \
-            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage \
             -o "$RUNNER_TEMP/appimagetool"
           chmod 0755 "$RUNNER_TEMP/appimagetool"
           ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 \
