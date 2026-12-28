@@ -21,6 +21,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
 /**
  * Native Googlebook companion dashboard for the ARTEMIS Linux engine.
  *
@@ -33,6 +37,7 @@ public final class MainActivity extends Activity {
     private static final String PREFS = "artemis_googlebook";
     private static final String SERVER_KEY = "console_url";
     private static final String DEFAULT_SERVER = "http://localhost:8000";
+    private static final int CREATE_LINUX_KIT_REQUEST = 2101;
 
     private EditText serverInput;
 
@@ -188,6 +193,14 @@ public final class MainActivity extends Activity {
         addAction(linux, "COPIAR: ./start.sh", accent, background,
                 () -> copyText("./start.sh", "Comando de inicialização copiado."));
         add(linux, text(
+                "O APK também inclui um arquivo compactado com o código-fonte completo do ARTEMIS " +
+                "no Linux. Exporte esse pacote para o app Arquivos, compartilhe a pasta com a VM " +
+                "Linux e extraia o conteúdo para executar o motor sem precisar clonar o projeto " +
+                "novamente. As dependências do Debian ainda são instaladas na VM.",
+                12, secondaryText, false), 0, 10);
+        addAction(linux, "EXPORTAR PACOTE LINUX COMPLETO PARA ARQUIVOS", accent, background,
+                this::exportLinuxKit);
+        add(linux, text(
                 "O preparador instala ferramentas do sistema e verifica o ADB. O inicializador " +
                 "original do ARTEMIS continua responsável pelo ambiente Python e pelo backend.",
                 12, secondaryText, false), 0, 0);
@@ -226,7 +239,7 @@ public final class MainActivity extends Activity {
         addAction(console, "COPIAR ENDEREÇO", panelSoft, primaryText,
                 () -> copyText(serverInput.getText().toString().trim(), "Endereço copiado."));
 
-        TextView footer = text("ARTEMIS · GOOGLEBOOK EDITION · 2.0.0", 11, secondaryText, false);
+        TextView footer = text("ARTEMIS · GOOGLEBOOK EDITION · 2.1.0", 11, secondaryText, false);
         footer.setGravity(Gravity.CENTER);
         add(content, footer, 0, 18);
 
@@ -317,6 +330,49 @@ public final class MainActivity extends Activity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void exportLinuxKit() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/gzip");
+            intent.putExtra(Intent.EXTRA_TITLE, "ARTEMIS-Googlebook-Linux-Kit.tar.gz");
+            startActivityForResult(intent, CREATE_LINUX_KIT_REQUEST);
+        } catch (Exception e) {
+            Toast.makeText(this, "Não foi possível abrir o seletor de arquivos.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != CREATE_LINUX_KIT_REQUEST || resultCode != RESULT_OK ||
+                data == null || data.getData() == null) {
+            return;
+        }
+
+        long written = 0;
+        try (InputStream input = getAssets().open("ARTEMIS-Googlebook-Linux-Kit.tar.gz");
+             OutputStream output = getContentResolver().openOutputStream(data.getData(), "wt")) {
+            if (output == null) {
+                throw new IOException("O provedor de arquivos não abriu o destino.");
+            }
+            byte[] buffer = new byte[64 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+                written += count;
+            }
+            output.flush();
+            Toast.makeText(this,
+                    "Pacote Linux exportado (" + written + " bytes). Agora compartilhe a pasta com o Terminal Linux.",
+                    Toast.LENGTH_LONG).show();
+        } catch (IOException e) {
+            Toast.makeText(this, "Falha ao exportar o pacote Linux: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void openConsole() {
