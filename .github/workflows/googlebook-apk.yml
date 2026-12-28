@@ -95,34 +95,35 @@ jobs:
           CHECKSUM="$APK.sha256"
           NOTES="$RUNNER_TEMP/googlebook-release-notes.md"
           cat > "$NOTES" <<'EOF'
-          ## ARTEMIS for Googlebook — Android APK
+          ## ARTEMIS for Googlebook — Native Android Companion 2.0
 
-          Install ARTEMIS-Googlebook-Companion.apk in the Googlebook Android app environment.
+          This release expands the native dashboard with Googlebook cross-device setup,
+          Cast My Apps / phone-files guidance, a Debian Linux preparation flow, and ADB
+          connection helpers for USB, local Ethernet/LAN and Wireless debugging.
 
-          The APK is a native Googlebook companion and launcher. It opens the original ARTEMIS
-          control console in the system browser; it does not bundle or replace the Python backend.
-          The backend runs in the isolated Debian Linux Terminal VM, where ARTEMIS uses ADB.
+          Googlebook OS owns its native phone features (app streaming, phone files,
+          notifications and continuity). The APK guides users to those system features;
+          it does not impersonate or bypass them. Requirements for Google's cross-device
+          features depend on the current Googlebook OS and compatible Android phone version.
 
-          First-time use:
-          1. Set up the Googlebook Linux Terminal VM.
-          2. Install/prepare ARTEMIS in that Linux environment and run the command: artemis
-          3. Keep the server running, open this companion APK, and choose Open Control Center.
-          4. Pair the Android phone over Wireless debugging (Android 11+) from the Linux VM.
-             Keep both devices on the same Wi-Fi network.
+          The ARTEMIS Python engine and ADB tools run in the isolated Debian Linux Terminal VM.
+          Use the companion's Linux setup command/script, then run ./start.sh in the project.
+          USB ADB is available only when USB pass-through to the Linux VM is supported by the
+          Googlebook model and OS version. ADB over a reachable local network can use the
+          Googlebook over Ethernet while the phone uses Wi-Fi; both must be reachable by the VM.
+          Wireless debugging (Android 11+) remains supported. Bluetooth is not an ADB transport.
 
-          The default URL is http://localhost:8000, which relies on Googlebook's documented
-          Linux-to-host-browser localhost forwarding. The full web console opens in the system
-          browser; the APK does not use a WebView.
+          The default console URL is http://localhost:8000 and opens in the system browser;
+          no WebView or Python backend is bundled in this Android APK.
 
-          This release is an installable debug-signed APK for sideloading. It has no privileged
-          device-control permissions. It controls Android phones through the Linux-side ADB
-          connection and does not support iPhone/iOS automation. Direct USB pass-through to the
-          Linux VM depends on Googlebook model/OS support; use wireless ADB for this release.
+          This is a debug-signed sideloadable APK. Device automation is performed by the Linux
+          ADB engine, not by privileged control permissions granted to the APK. No iPhone/iOS
+          automation is added by this release.
           EOF
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK" --notes-file "$NOTES"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK 2.0" --notes-file "$NOTES"
           else
             gh release create "$TAG" "$APK" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --title "ARTEMIS - Googlebook Companion APK" --notes-file "$NOTES"
           fi
