@@ -37,8 +37,8 @@ if [[ -z "$PYTHON_BIN" ]]; then
   exit 1
 fi
 
-VERSION_CODE=2
-VERSION_NAME="2.0.0"
+VERSION_CODE=3
+VERSION_NAME="2.1.0"
 BUILD="$ROOT/build"
 rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/res" "$BUILD/apk"
@@ -79,12 +79,21 @@ mapfile -t CLASS_FILES < <(find "$BUILD/classes" -type f -name '*.class' | sort)
 
 echo "Adding DEX to APK..."
 "$PYTHON_BIN" - "$BUILD/apk/unaligned.apk" "$BUILD/apk/classes.dex" <<'PY'
+import os
 import sys
 import zipfile
 
 apk_path, dex_path = sys.argv[1:]
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if "__file__" in globals() else os.getcwd()
+asset_path = os.path.join(root, "app", "src", "main", "assets", "ARTEMIS-Googlebook-Linux-Kit.tar.gz")
 with zipfile.ZipFile(apk_path, "a", compression=zipfile.ZIP_DEFLATED) as apk:
     apk.write(dex_path, "classes.dex")
+    if os.path.isfile(asset_path) and os.path.getsize(asset_path) > 0:
+        apk.write(asset_path, "assets/ARTEMIS-Googlebook-Linux-Kit.tar.gz",
+                  compress_type=zipfile.ZIP_STORED)
+        print("Embedded ARTEMIS Googlebook Linux source kit.")
+    else:
+        print("Linux source kit not found; building without offline export asset.")
 PY
 
 echo "Zipaligning APK..."
