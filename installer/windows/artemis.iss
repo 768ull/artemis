@@ -33,6 +33,7 @@ CloseApplications=no
 Uninstallable=yes
 
 [Languages]
+Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\\BrazilianPortuguese.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
